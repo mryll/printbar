@@ -38,6 +38,18 @@ pub struct SnmpCfg {
     pub enabled: bool,
     #[serde(default = "default_community")]
     pub community: String,
+    /// SNMP protocol version. Some agents (e.g. Epson home inkjets) answer only v1.
+    #[serde(default)]
+    pub version: SnmpVersion,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+pub enum SnmpVersion {
+    #[serde(rename = "1")]
+    V1,
+    #[default]
+    #[serde(rename = "2c")]
+    V2c,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -152,6 +164,7 @@ impl Default for SnmpCfg {
         Self {
             enabled: false,
             community: default_community(),
+            version: SnmpVersion::default(),
         }
     }
 }
@@ -281,6 +294,25 @@ mod tests {
         assert_eq!(p.tooltip.items, vec!["status", "supplies"]);
         assert_eq!(p.tooltip.max_rows, 12); // default
         assert_eq!(p.thresholds.supply_low, 15); // default
+    }
+
+    #[test]
+    fn snmp_version_defaults_to_v2c() {
+        let toml = "[printer.p]\nhost = \"h\"\n[printer.p.snmp]\nenabled = true\n";
+        let cfg = Config::parse(toml).unwrap();
+        assert_eq!(cfg.for_printer("p").unwrap().snmp.version, SnmpVersion::V2c);
+    }
+
+    #[test]
+    fn snmp_version_1_for_v1_only_agents() {
+        let toml = "[printer.p]\nhost = \"h\"\n[printer.p.snmp]\nenabled = true\nversion = \"1\"\n";
+        let cfg = Config::parse(toml).unwrap();
+        assert_eq!(cfg.for_printer("p").unwrap().snmp.version, SnmpVersion::V1);
+    }
+
+    #[test]
+    fn snmp_version_rejects_unknown() {
+        assert!(Config::parse("[printer.p]\n[printer.p.snmp]\nversion = \"3\"\n").is_err());
     }
 
     #[test]
