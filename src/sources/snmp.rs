@@ -337,7 +337,7 @@ pub fn parse_snmp(m: &OidMap) -> PrinterState {
     }
 }
 
-// ---- thin snmp2 v2c walk adapter (network I/O; not unit-tested) ----
+// ---- thin snmp2 v1/v2c walk adapter (network I/O; not unit-tested) ----
 
 pub struct SnmpSource;
 
@@ -355,7 +355,7 @@ impl Source for SnmpSource {
             Some(h) => h,
             None => return SourceOutcome::failed(SourceKind::Snmp, "no host", start.elapsed()),
         };
-        match walk_all(host, &target.community, target.timeout) {
+        match walk_all(host, &target.community, target.snmp_version, target.timeout) {
             Ok(map) => SourceOutcome {
                 kind: SourceKind::Snmp,
                 partial: parse_snmp(&map),
@@ -367,7 +367,12 @@ impl Source for SnmpSource {
     }
 }
 
-fn walk_all(host: &str, community: &str, timeout: std::time::Duration) -> Result<OidMap, String> {
+fn walk_all(
+    host: &str,
+    community: &str,
+    version: crate::config::SnmpVersion,
+    timeout: std::time::Duration,
+) -> Result<OidMap, String> {
     use snmp2::{Oid, SyncSession, Value};
 
     // Bracket a bare IPv6 literal for the socket address.
@@ -377,8 +382,15 @@ fn walk_all(host: &str, community: &str, timeout: std::time::Duration) -> Result
     } else {
         format!("{host}:161")
     };
-    let mut sess = SyncSession::new_v2c(addr.as_str(), community.as_bytes(), Some(timeout), 0)
-        .map_err(|e| format!("snmp session: {e}"))?;
+    let sess = match version {
+        crate::config::SnmpVersion::V1 => {
+            SyncSession::new_v1(addr.as_str(), community.as_bytes(), Some(timeout), 0)
+        }
+        crate::config::SnmpVersion::V2c => {
+            SyncSession::new_v2c(addr.as_str(), community.as_bytes(), Some(timeout), 0)
+        }
+    };
+    let mut sess = sess.map_err(|e| format!("snmp session: {e}"))?;
 
     fn snmp_val(v: &Value) -> Option<SnmpVal> {
         match v {

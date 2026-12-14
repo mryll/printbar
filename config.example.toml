@@ -10,6 +10,7 @@ timeout = 4                  # per-source seconds
 [printer.oficina.snmp]
 enabled = true               # explicit; community alone does NOT enable SNMP
 community = "public"
+# version = "1"             # "2c" (default) or "1" for agents that only answer SNMPv1 (e.g. Epson XP-2200)
 
 [printer.oficina.bar]
 # \U000f042a is the Nerd Font printer glyph (aligns with the bar font). Prefer it over a

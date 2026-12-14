@@ -106,6 +106,7 @@ cups = "HP_M477fdw"          # optional: the local CUPS/IPP queue (covers USB)
 [printer.office.snmp]
 enabled = true               # explicit; community alone does NOT enable SNMP
 community = "public"
+# version = "1"              # "2c" (default), or "1" for agents that only answer SNMPv1
 ```
 
 Run `printbar --help` for the full reference: the usage line, every flag, and the format placeholders.
@@ -408,7 +409,7 @@ IPP and the local CUPS queue use the same attribute parser. SNMP adds the page c
 > Run `printbar <name>` in a terminal to see the raw JSON and the error messages. Add `--json` to see the structured document that the plugin reads.
 
 - **Do you see no supplies or trays?** These items need SNMP. Set `[printer.<name>.snmp] enabled = true`. A USB-only printer (CUPS, with no `host`) reports only the data of the queue, which is usually the status and the jobs.
-- **Does printbar show `offline` when the printer is on?** Check `host` and `ipp_path`. Then make sure that the printer answers IPP at `ipp://host/ipp/print`. Some printers use a different path.
+- **Does printbar show `offline` when the printer is on?** Check `host` and `ipp_path`. Then make sure that the printer answers IPP at `ipp://host/ipp/print`. Some printers use a different path. Some home inkjets (for example the Epson XP-2200) have no IPP at all and answer only SNMPv1: enable SNMP and set `version = "1"`.
 - **Do the colors look incorrect?** printbar reads `~/.local/state/omarchy/current/theme/colors.toml` (Omarchy 4.x, printbar obeys `XDG_STATE_HOME`), then the legacy `~/.config/omarchy/current/theme/colors.toml`, then the pywal file `~/.cache/wal/colors.json` (printbar obeys `XDG_CACHE_HOME`), then its built-in palette. printbar reads the named keys (`accent`, `blue`, `foreground`, `background`, `red`, `green`, `yellow`, `orange`) and also accepts the legacy `color1` … `color4` keys.
 - **Does the widget show "not installed or not on PATH"?** The Omarchy plugin runs `printbar` from `PATH`. Run `make install PREFIX=~/.local`. Then make sure that `~/.local/bin` is in the PATH that the shell had when it started.
 - **Did you edit the QML and nothing changed?** Run `omarchy restart shell`.

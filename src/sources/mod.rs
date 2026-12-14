@@ -45,6 +45,7 @@ pub struct Target {
     pub cups: Option<String>,
     pub snmp_enabled: bool,
     pub community: String,
+    pub snmp_version: crate::config::SnmpVersion,
     pub timeout: Duration,
 }
 
@@ -134,6 +135,7 @@ mod tests {
             cups: None,
             snmp_enabled: false,
             community: "public".into(),
+            snmp_version: Default::default(),
             timeout: Duration::from_millis(100),
         }
     }
